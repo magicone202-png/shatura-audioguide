@@ -1,0 +1,5 @@
+const CACHE='shatura-guide-v2';const CORE=['./','./index.html','./style.css','./data.js','./qr.js','./app.js','./manifest.webmanifest','./docs/research.docx','./docs/script.docx', ...[65,119,123,128,136,147,155,163,171,178,193,212].map(n=>'./assets/photo-'+n+'.jpeg'),'./media/music.mp3','./media/ambience.mp3'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('shatura-guide-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('message',e=>{if(e.data==='CACHE_ALL')e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>e.source.postMessage('DONE')).catch(()=>e.source.postMessage('ERROR')))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).catch(()=>e.request.mode==='navigate'?caches.match('./index.html'):Response.error())))});

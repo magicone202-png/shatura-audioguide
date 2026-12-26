@@ -1,0 +1,11 @@
+/* QR Model 2, version 5-L, byte mode, mask 0. ISO/IEC 18004 field arithmetic. */
+window.drawQR=function(canvas,text){
+ const data=Array.from(new TextEncoder().encode(text));if(data.length>106)throw Error('Ссылка слишком длинная для QR. Используйте короткий публичный адрес.');
+ const bits=[];const put=(n,k)=>{for(let i=k-1;i>=0;i--)bits.push((n>>i)&1)};put(4,4);put(data.length,8);data.forEach(x=>put(x,8));put(0,Math.min(4,864-bits.length));while(bits.length%8)bits.push(0);const bytes=[];for(let i=0;i<bits.length;i+=8)bytes.push(bits.slice(i,i+8).reduce((a,b)=>a*2+b,0));for(let i=0;bytes.length<108;i++)bytes.push(i%2?17:236);
+ const mul=(x,y)=>{let r=0;while(y){if(y&1)r^=x;x<<=1;if(x&256)x^=0x11d;y>>=1}return r};let poly=[1],root=1;for(let i=0;i<26;i++){let p=Array(poly.length+1).fill(0);poly.forEach((v,j)=>{p[j]^=v;p[j+1]^=mul(v,root)});poly=p;root=mul(root,2)}let rem=bytes.concat(Array(26).fill(0));for(let i=0;i<108;i++){let c=rem[i];if(c)poly.forEach((v,j)=>rem[i+j]^=mul(v,c))}const code=bytes.concat(rem.slice(108));
+ const N=37,m=Array.from({length:N},()=>Array(N).fill(null));function set(x,y,v){if(x>=0&&y>=0&&x<N&&y<N)m[y][x]=+v}function finder(cx,cy){for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){let d=Math.max(Math.abs(x),Math.abs(y));set(cx+x,cy+y,d!==2&&d!==4)}}finder(3,3);finder(N-4,3);finder(3,N-4);
+ for(let i=8;i<N-8;i++){set(i,6,i%2===0);set(6,i,i%2===0)}for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)set(30+x,30+y,Math.max(Math.abs(x),Math.abs(y))!==1);
+ const fmt=0x77c4;for(let i=0;i<=5;i++)set(8,i,(fmt>>i)&1);set(8,7,(fmt>>6)&1);set(8,8,(fmt>>7)&1);set(7,8,(fmt>>8)&1);for(let i=9;i<15;i++)set(14-i,8,(fmt>>i)&1);for(let i=0;i<8;i++)set(N-1-i,8,(fmt>>i)&1);for(let i=8;i<15;i++)set(8,N-15+i,(fmt>>i)&1);set(8,N-8,1);
+ let b=0,up=true;for(let right=N-1;right>=1;right-=2){if(right===6)right--;for(let i=0;i<N;i++){let y=up?N-1-i:i;for(let dx=0;dx<2;dx++){let x=right-dx;if(m[y][x]!==null)continue;let v=b<code.length*8?(code[b>>3]>>(7-(b&7)))&1:0;b++;m[y][x]=v^+((x+y)%2===0)}}up=!up}
+ const scale=7,quiet=4;canvas.width=canvas.height=(N+8)*scale;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(m[y][x])ctx.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);return m
+};
